@@ -470,6 +470,8 @@ comb1 = "Alt + Shift"
 # - set_workspace_layout = { mode = "traditional"|"bsp"|"stack"|"master_stack"|"scrolling"|"floating" } (active workspace)
 # - set_workspace_layout = { workspace = N, mode = "traditional"|"bsp"|"stack"|"master_stack"|"scrolling"|"floating" }
 # - next_window / prev_window (focus wraps when it reaches last window in current workspace)
+# - next_window_with_floating / prev_window_with_floating (same, but the workspace's
+#   floating windows follow the tiled ones in the cycle)
 # - ascend / descend
 # - move_focus = "left"|"right"|"up"|"down"
 # - move_node = "left"|"right"|"up"|"down"
