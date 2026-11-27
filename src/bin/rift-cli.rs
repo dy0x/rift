@@ -350,6 +350,10 @@ enum LayoutCommands {
     RotateMasterStackNext,
     /// Rotate windows away from the first master slot (master/stack layout only)
     RotateMasterStackPrev,
+    /// Swap the focused window with the next slot, wrapping (master/stack layout only)
+    SwapWindowNext,
+    /// Swap the focused window with the previous slot, wrapping (master/stack layout only)
+    SwapWindowPrev,
     /// Swap two windows by window id (`WindowId { pid: ..., idx: ... }`)
     SwapWindows { a: String, b: String },
     /// Scroll the strip by a normalized delta (scrolling layout only)
@@ -1017,6 +1021,12 @@ fn map_layout_command(cmd: LayoutCommands) -> Result<CliCommand, String> {
         LayoutCommands::RotateMasterStackPrev => Ok(CliCommand::Reactor(reactor::Command::Layout(
             LC::RotateMasterStackPrev,
         ))),
+        LayoutCommands::SwapWindowNext => {
+            Ok(CliCommand::Reactor(reactor::Command::Layout(LC::SwapWindowNext)))
+        }
+        LayoutCommands::SwapWindowPrev => {
+            Ok(CliCommand::Reactor(reactor::Command::Layout(LC::SwapWindowPrev)))
+        }
         LayoutCommands::SwapWindows { a, b } => Ok(CliCommand::Reactor(reactor::Command::Layout(
             LC::SwapWindows(parse_window_id(&a)?.into(), parse_window_id(&b)?.into()),
         ))),
