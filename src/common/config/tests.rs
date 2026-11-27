@@ -1185,3 +1185,17 @@ fn replacing_shortcuts_is_atomic_and_scoped_to_the_reviewed_mode() {
     assert_eq!(reopened.keys, source.keys);
     assert_eq!(reopened.binding_modes, source.binding_modes);
 }
+
+#[test]
+fn swap_window_commands_parse_from_bindings() {
+    let config = Config::parse(
+        "[settings]\n[keys]\n\"Alt + Shift + J\" = \"swap_window_next\"\n\"Alt + Shift + K\" = \"swap_window_prev\"",
+    )
+    .unwrap();
+    assert!(config.validate().is_empty());
+    let commands: Vec<_> = config.keys.iter().map(|(_, command)| command.clone()).collect();
+    for expected in [LayoutCommand::SwapWindowNext, LayoutCommand::SwapWindowPrev] {
+        let expected = WmCommand::ReactorCommand(reactor::Command::Layout(expected));
+        assert!(commands.contains(&expected), "{commands:?}");
+    }
+}

@@ -502,6 +502,9 @@ comb1 = "Alt + Shift"
 # - promote_to_master / swap_master_stack
 # - rotate_master_stack_next shifts windows one slot toward the first master slot
 # - rotate_master_stack_prev shifts windows one slot in the opposite direction
+# - swap_window_next / swap_window_prev swap the focused tiled window with its
+#   neighbour in slot order (master region first, then stack region), wrapping
+#   at both ends
 
 # the following commands *only* work when the scrolling layout is active
 # - scroll_strip = { delta = 0.5 }

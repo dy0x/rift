@@ -489,7 +489,7 @@ impl GroupLayouts {
         current
     }
 
-    fn visible_windows_under_internal(&self, node: NodeId) -> Vec<WindowId> {
+    pub(super) fn visible_windows_under_internal(&self, node: NodeId) -> Vec<WindowId> {
         let mut windows = Vec::new();
         self.visit_visible_windows(node, &mut |_, window| {
             windows.push(window);

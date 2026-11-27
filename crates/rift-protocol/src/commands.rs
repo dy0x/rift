@@ -170,6 +170,10 @@ pub enum LayoutCommand {
     RotateMasterStackNext,
     #[command(group = 4, label = "Rotate master and stack backward", order = 30)]
     RotateMasterStackPrev,
+    #[command(group = 4, label = "Swap window with next slot", order = 31)]
+    SwapWindowNext,
+    #[command(group = 4, label = "Swap window with previous slot", order = 32)]
+    SwapWindowPrev,
 }
 
 #[derive(
