@@ -39,5 +39,5 @@ A window on the workspace that has a free frame and no slot.
 _Avoid_: unmanaged window, popup
 
 **Focus order**:
-The order `next_window` and `prev_window` step through: every tiled window in layout order, then every floating window, wrapping at both ends.
+The order window cycling steps through: every tiled window in layout order, optionally followed by the workspace's floating windows, wrapping at both ends.
 _Avoid_: window order, cycle order
