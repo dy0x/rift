@@ -63,6 +63,8 @@ impl Reactor {
             cmd,
             LayoutCommand::NextWindow
                 | LayoutCommand::PrevWindow
+                | LayoutCommand::NextWindowWithFloating
+                | LayoutCommand::PrevWindowWithFloating
                 | LayoutCommand::MoveFocus(_)
                 | LayoutCommand::ToggleFocusFloating
         );

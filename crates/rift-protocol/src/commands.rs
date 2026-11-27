@@ -61,6 +61,14 @@ pub enum LayoutCommand {
     NextWindow,
     #[command(group = 1, label = "Focus previous window", order = 14)]
     PrevWindow,
+    #[command(group = 1, label = "Focus next window, including floating", order = 56)]
+    NextWindowWithFloating,
+    #[command(
+        group = 1,
+        label = "Focus previous window, including floating",
+        order = 57
+    )]
+    PrevWindowWithFloating,
     #[command(group = 1, label = "Focus window", order = 12)]
     MoveFocus(#[serde(rename = "direction")] Direction),
     #[command(group = 1, label = "Focus parent", order = 15)]

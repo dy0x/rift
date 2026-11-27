@@ -13878,3 +13878,45 @@ fn presentation_inventory_tracks_visibility_without_forgetting_layout() {
         assert!(!reactor.state.windows.contains_window(wid));
     }
 }
+
+#[test]
+fn next_window_with_floating_cycles_tiled_then_floating_windows() {
+    let mut reactor = test_reactor();
+    let frame = CGRect::new(CGPoint::new(0., 0.), CGSize::new(1440., 900.));
+    let space = SpaceId::new(1);
+    reactor.handle_event(space_state_event(vec![frame], vec![Some(space)]));
+    reactor.add_test_app(1);
+    let workspace = reactor.test_workspace(space, 0);
+    let windows: Vec<_> = (1..=4).map(|idx| WindowId::new(1, idx)).collect();
+    for (&wid, server_id) in windows.iter().zip(301..) {
+        reactor.add_test_window(wid, WindowServerId::new(server_id), Some(space), frame);
+        assert!(reactor.assign_test_window_to_workspace(space, wid, workspace));
+        reactor.handle_test_layout_event(LayoutEvent::WindowAdded(space, wid));
+    }
+    // Float the later windows in reverse so floating order cannot come from toggle order.
+    for &wid in [windows[3], windows[1]].iter() {
+        reactor.handle_test_layout_event(LayoutEvent::WindowFocused(space, wid));
+        reactor.handle_test_layout_command(LayoutCommand::ToggleWindowFloating);
+        assert!(reactor.layout_manager.layout_engine.is_window_floating(wid));
+    }
+    let tiled = [windows[0], windows[2]];
+    let expected: Vec<_> = tiled.iter().copied().chain([windows[1], windows[3]]).collect();
+    let focused = |reactor: &Reactor| reactor.layout_manager.layout_engine.focused_window();
+
+    reactor.handle_test_layout_event(LayoutEvent::WindowFocused(space, expected[0]));
+    for step in 1..=expected.len() {
+        reactor.handle_test_layout_command(LayoutCommand::NextWindowWithFloating);
+        assert_eq!(
+            focused(&reactor),
+            Some(expected[step % expected.len()]),
+            "next step {step}"
+        );
+    }
+    reactor.handle_test_layout_command(LayoutCommand::PrevWindowWithFloating);
+    assert_eq!(focused(&reactor), Some(expected[expected.len() - 1]));
+
+    // The plain commands keep tiled and floating windows in separate cycles.
+    reactor.handle_test_layout_event(LayoutEvent::WindowFocused(space, tiled[1]));
+    reactor.handle_test_layout_command(LayoutCommand::NextWindow);
+    assert_eq!(focused(&reactor), Some(tiled[0]));
+}

@@ -2329,6 +2329,8 @@ impl LayoutEngine {
             command,
             LayoutCommand::NextWindow
                 | LayoutCommand::PrevWindow
+                | LayoutCommand::NextWindowWithFloating
+                | LayoutCommand::PrevWindowWithFloating
                 | LayoutCommand::MoveFocus(_)
                 | LayoutCommand::ToggleFocusFloating
                 | LayoutCommand::Ascend
@@ -2582,12 +2584,36 @@ impl LayoutEngine {
 
                 EventResponse::default()
             }
-            LayoutCommand::NextWindow | LayoutCommand::PrevWindow => {
-                let forward = matches!(command, LayoutCommand::NextWindow);
+            LayoutCommand::NextWindow
+            | LayoutCommand::PrevWindow
+            | LayoutCommand::NextWindowWithFloating
+            | LayoutCommand::PrevWindowWithFloating => {
+                let forward = matches!(
+                    command,
+                    LayoutCommand::NextWindow | LayoutCommand::NextWindowWithFloating
+                );
+                let with_floating = matches!(
+                    command,
+                    LayoutCommand::NextWindowWithFloating | LayoutCommand::PrevWindowWithFloating
+                );
                 let windows = if let LayoutSystemKind::Floating(system) =
                     &mut self.workspaces[workspace_id].layout_system
                 {
                     system.cycle_windows(layout)
+                } else if with_floating {
+                    // Tiled windows in layout order, then floating windows in a stable order.
+                    let mut windows = self.filter_active_workspace_windows(
+                        window_store,
+                        space,
+                        self.workspaces[workspace_id]
+                            .layout_system
+                            .windows(layout, WindowQuery::Visible),
+                    );
+                    let mut floating =
+                        self.active_floating_windows_in_workspace(window_store, space);
+                    floating.sort();
+                    windows.extend(floating);
+                    windows
                 } else if is_floating {
                     self.active_floating_windows_in_workspace(window_store, space)
                 } else {

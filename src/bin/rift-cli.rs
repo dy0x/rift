@@ -193,6 +193,10 @@ enum WindowCommands {
     Next,
     /// Focus the previous window
     Prev,
+    /// Focus the next window; floating windows follow the tiled ones
+    NextWithFloating,
+    /// Focus the previous window; floating windows follow the tiled ones
+    PrevWithFloating,
     /// Focus a window by direction or by a specific window ID
     Focus {
         /// Direction to focus (left, right, up, down)
@@ -813,6 +817,12 @@ fn map_window_command(cmd: WindowCommands) -> Result<CliCommand, String> {
     match cmd {
         WindowCommands::Next => Ok(CliCommand::Reactor(reactor::Command::Layout(LC::NextWindow))),
         WindowCommands::Prev => Ok(CliCommand::Reactor(reactor::Command::Layout(LC::PrevWindow))),
+        WindowCommands::NextWithFloating => Ok(CliCommand::Reactor(reactor::Command::Layout(
+            LC::NextWindowWithFloating,
+        ))),
+        WindowCommands::PrevWithFloating => Ok(CliCommand::Reactor(reactor::Command::Layout(
+            LC::PrevWindowWithFloating,
+        ))),
         WindowCommands::Focus {
             direction,
             window_id,
