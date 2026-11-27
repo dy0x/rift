@@ -2345,6 +2345,8 @@ impl LayoutEngine {
                 | LayoutCommand::CenterSelection
                 | LayoutCommand::RotateMasterStackNext
                 | LayoutCommand::RotateMasterStackPrev
+                | LayoutCommand::SwapWindowNext
+                | LayoutCommand::SwapWindowPrev
         ) && let Some(workspace) =
             space.and_then(|space| self.workspaces.active_workspace(space))
         {
@@ -2785,6 +2787,22 @@ impl LayoutEngine {
                     }
                 }
                 EventResponse::default()
+            }
+            LayoutCommand::SwapWindowNext | LayoutCommand::SwapWindowPrev => {
+                let backwards = matches!(command, LayoutCommand::SwapWindowPrev);
+                let changed = match &mut self.workspaces[workspace_id].layout_system {
+                    LayoutSystemKind::MasterStack(system) if !is_floating => {
+                        system.swap_window(layout, backwards)
+                    }
+                    _ => false,
+                };
+                if changed {
+                    self.forget_native_layout_for_workspace(workspace_id);
+                }
+                EventResponse {
+                    changed,
+                    ..EventResponse::default()
+                }
             }
             LayoutCommand::RotateMasterStackNext | LayoutCommand::RotateMasterStackPrev => {
                 let backwards = matches!(command, LayoutCommand::RotateMasterStackPrev);

@@ -429,6 +429,36 @@ impl MasterStackLayoutSystem {
         }
         true
     }
+
+    /// Shown windows with the master region first, whatever its side. A tabbed
+    /// group is one slot, so only its visible member is kept.
+    fn slot_order(&self, layout: LayoutId) -> Vec<WindowId> {
+        let visible = self.tiles.windows(layout, WindowQuery::Visible);
+        let mut windows = self.shown(layout).windows();
+        windows.retain(|window| visible.contains(window));
+        windows
+    }
+
+    pub fn swap_window(&mut self, layout: LayoutId, backwards: bool) -> bool {
+        let Some((_, focused)) = self.tiles.focused_leaf(layout) else {
+            return false;
+        };
+        let windows = self.slot_order(layout);
+        let Some(index) = windows.iter().position(|&window| window == focused) else {
+            return false;
+        };
+        let len = windows.len();
+        let target = windows[if backwards {
+            (index + len - 1) % len
+        } else {
+            (index + 1) % len
+        }];
+        if !self.tiles.swap_windows(layout, focused, target) {
+            return false;
+        }
+        self.tiles.focus(layout, Focus::Select(focused)).handled;
+        true
+    }
 }
 
 impl LayoutSystem for MasterStackLayoutSystem {
@@ -1340,5 +1370,117 @@ mod tests {
             w(3)
         ]);
         assert_eq!(system.selected_window(layout), Some(w(2)));
+    }
+
+    fn swap_system(
+        master_count: usize,
+        master_side: MasterStackSide,
+    ) -> (MasterStackLayoutSystem, LayoutId) {
+        let mut settings = MasterStackSettings {
+            master_count,
+            master_side,
+            new_window_placement: MasterStackNewWindowPlacement::Stack,
+            ..Default::default()
+        };
+        settings.base.window_insertion_point = Some(WindowInsertionPoint::EndOfTree);
+        let mut system = MasterStackLayoutSystem::new(settings);
+        let layout = system.create_layout();
+        for index in 1..=4 {
+            system.update(WindowChange::Add(layout, w(index), None));
+        }
+        (system, layout)
+    }
+
+    fn swap_from(
+        system: &mut MasterStackLayoutSystem,
+        layout: LayoutId,
+        window: WindowId,
+        backwards: bool,
+    ) -> bool {
+        assert!(system.focus(layout, Focus::Select(window)).handled);
+        system.swap_window(layout, backwards)
+    }
+
+    #[test]
+    fn swap_window_crosses_regions_and_wraps_in_slot_order() {
+        for side in [
+            MasterStackSide::Left,
+            MasterStackSide::Right,
+            MasterStackSide::Top,
+        ] {
+            let (mut system, layout) = swap_system(2, side);
+            assert_eq!(
+                system.slot_order(layout),
+                vec![w(1), w(2), w(3), w(4)],
+                "{side:?}"
+            );
+
+            assert!(swap_from(&mut system, layout, w(2), false));
+            assert_eq!(
+                system.slot_order(layout),
+                vec![w(1), w(3), w(2), w(4)],
+                "{side:?}"
+            );
+            assert_eq!(system.selected_window(layout), Some(w(2)));
+
+            assert!(swap_from(&mut system, layout, w(4), false));
+            assert_eq!(
+                system.slot_order(layout),
+                vec![w(4), w(3), w(2), w(1)],
+                "{side:?}"
+            );
+            assert_eq!(system.selected_window(layout), Some(w(4)));
+
+            assert!(swap_from(&mut system, layout, w(4), true));
+            assert_eq!(
+                system.slot_order(layout),
+                vec![w(1), w(3), w(2), w(4)],
+                "{side:?}"
+            );
+            assert_eq!(system.count_windows(system.slot_regions(layout).master), 2);
+        }
+    }
+
+    #[test]
+    fn swap_window_skips_suspended_windows() {
+        let (mut system, layout) = swap_system(1, MasterStackSide::Left);
+        system.set_window_participation(w(2), false);
+        assert!(swap_from(&mut system, layout, w(1), false));
+        assert_eq!(system.tiles.window_slot(layout, w(1)).unwrap().first(), Some(&1));
+        assert_eq!(system.slot_order(layout), vec![w(3), w(1), w(4)]);
+    }
+
+    #[test]
+    fn swap_window_treats_a_tabbed_group_as_one_slot() {
+        use crate::layout_engine::WindowDropAction;
+        let (mut system, layout) = swap_system(1, MasterStackSide::Left);
+        assert!(
+            system
+                .edit(layout, LayoutEdit::Drop {
+                    source: w(3),
+                    target: w(2),
+                    action: WindowDropAction::Stack,
+                })
+                .changed()
+        );
+        let order = system.slot_order(layout);
+        let [first, shown_tab, last] = order[..] else {
+            panic!("expected three slots, got {order:?}");
+        };
+        assert_eq!((first, last), (w(1), w(4)));
+        let hidden_tab = if shown_tab == w(2) { w(3) } else { w(2) };
+        let hidden_slot = system.tiles.window_slot(layout, hidden_tab);
+
+        assert!(swap_from(&mut system, layout, w(1), false));
+        assert_eq!(system.slot_order(layout), vec![shown_tab, w(1), w(4)]);
+        assert_eq!(system.tiles.window_slot(layout, hidden_tab), hidden_slot);
+    }
+
+    #[test]
+    fn swap_window_needs_two_windows() {
+        let mut system = MasterStackLayoutSystem::default();
+        let layout = system.create_layout();
+        system.update(WindowChange::Add(layout, w(1), None));
+        assert!(!system.swap_window(layout, false));
     }
 }
